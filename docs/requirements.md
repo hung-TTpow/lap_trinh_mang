@@ -51,7 +51,7 @@ Theo cấu trúc dự án `C09_Project_N4`, 4 phân hệ phối hợp trong cùn
 |---|---|---|---|---|
 | **UC-01** | Đăng ký tài khoản | Guest | Gửi `POST /api/register` → chuẩn hóa `username`, băm mật khẩu, lưu `role='learner'` → trả `201 Created`. | Trùng `username` (`409`); dữ liệu sai quy tắc (`422`). |
 | **UC-02** | Đăng nhập | Guest | Gửi `POST /api/login` → đối chiếu hash → cấp JWT `HS256` → trả `200 OK`. | Sai tài khoản/mật khẩu (`401`). |
-| **UC-03** | Xem bài luyện | Guest / Learner / Admin | Gửi `GET /api/lessons` hoặc `GET /api/lessons/{id}` → nhận danh sách/chi tiết `{id, text, level}`. | Không tìm thấy `id` (`404`). |
+| **UC-03** | Xem bài luyện | Guest / Learner / Admin | Gửi `GET /api/lessons` hoặc `GET /api/lessons/{id}` → nhận danh sách/chi tiết `{id, text, level, created_at, updated_at}`. | Không tìm thấy `id` (`404`). |
 | **UC-04** | Quản lý bài luyện | Admin | Gửi `POST`/`PUT`/`DELETE /api/lessons` kèm `Bearer token` → kiểm tra `role=='admin'` → cập nhật SQLite. | Thiếu/hỏng token (`401`); không phải `admin` (`403`); bài không tồn tại (`404`). |
 | **UC-05** | Lưu kết quả phiên `/ws` | C09.Server | Gọi `GetUser(token)` & `GetLesson(lessonId)` ở bước `start`; sau khi chấm âm gọi `SaveAttempt(userId, lessonId, result)`. | Token sai → `UNAUTHORIZED`; bài không tồn tại → `LESSON_NOT_FOUND`; dữ liệu điểm sai → ném `ArgumentException`. |
 | **UC-06** | Xem lịch sử luyện tập | Learner / Admin | Gửi `GET /api/attempts` kèm `Bearer token` → trả danh sách lần luyện của chính `current_user.id`. | Thiếu/hỏng token (`401`). |
