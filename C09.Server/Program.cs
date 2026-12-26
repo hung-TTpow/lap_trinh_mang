@@ -1,12 +1,17 @@
 using System.Net.WebSockets;
 using System.Text;
+using C09.Server.Api;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddC09Api(builder.Configuration);
+
 var app = builder.Build();
 
+app.InitializeC09Database();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseWebSockets();
+app.MapC09ApiEndpoints();
 
 app.Map("/ws", async (HttpContext context) =>
 {
@@ -23,3 +28,5 @@ app.Map("/ws", async (HttpContext context) =>
 });
 
 app.Run();
+
+public partial class Program { }
