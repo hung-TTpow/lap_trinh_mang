@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<h1>C09 - Luyện phát âm</h1>
+<button id="b">Thử WebSocket</button>
+<pre id="log"></pre>
+<script>
+document.getElementById("b").onclick = () => {
+  const ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = e => document.getElementById("log").textContent += e.data + "\n";
+};
+</script>
