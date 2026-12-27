@@ -2,9 +2,15 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using C09.Server.Api;
+using C09.Server.Scoring;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddC09Api(builder.Configuration);
+builder.Services.AddSingleton<IPronunciationScorer>(_ => new PronunciationScorer(new ScoringOptions
+{
+    // Khi chạy thử mà chưa có model .onnx thì dùng điểm mô phỏng
+    AllowFallbackWithoutModel = builder.Environment.IsDevelopment()
+}));
 
 var app = builder.Build();
 
@@ -48,13 +54,13 @@ app.Map("/ws", async (HttpContext context) =>
         // Tin sai định dạng: giữ nguyên câu trả lời lỗi
     }
 
-       // (D) Gửi trả lời cho tin start
+    // (D) Gửi trả lời cho tin start
     await socket.SendAsync(Encoding.UTF8.GetBytes(reply), WebSocketMessageType.Text, true, CancellationToken.None);
 
     // (E) Nhận âm thanh cho đến khi có tin stop
     if (reply == "{\"type\":\"ready\"}")
     {
-        const int minBytes = 6400;    // 0,2 giây (16000 mẫu/giây x 2 byte)
+        const int minBytes = 8000;    // 0,25 giây (16000 mẫu/giây x 2 byte)
         const int maxBytes = 480000;  // 15 giây
         using var audio = new MemoryStream();
         var stopped = false;
@@ -71,10 +77,36 @@ app.Map("/ws", async (HttpContext context) =>
                 stopped = Encoding.UTF8.GetString(buffer, 0, part.Count).Contains("\"stop\"");
         }
 
-        // (F) Kiểm tra độ dài rồi trả lời (tạm thời chưa chấm điểm)
-        var answer = audio.Length < minBytes || audio.Length > maxBytes || audio.Length % 2 != 0
-            ? "{\"type\":\"error\",\"code\":\"BAD_AUDIO\"}"
-            : $"{{\"type\":\"result\",\"data\":{{\"bytes\":{audio.Length}}}}}";
+        // (F) Kiểm tra độ dài, lưu WAV tạm rồi chấm điểm
+        var answer = "{\"type\":\"error\",\"code\":\"BAD_AUDIO\"}";
+        if (audio.Length >= minBytes && audio.Length <= maxBytes && audio.Length % 2 == 0)
+        {
+            var wavPath = Path.Combine(Path.GetTempPath(), $"c09-{Guid.NewGuid():N}.wav");
+            try
+            {
+                SaveWav(wavPath, audio.ToArray());
+
+                var scorer = context.RequestServices.GetRequiredService<IPronunciationScorer>();
+                const string text = "The cat sat on the mat."; // tạm thời, sau lấy từ bài luyện
+
+                // Chấm ở luồng riêng để không chặn server
+                var result = await Task.Run(() => scorer.Score(wavPath, text));
+                answer = JsonSerializer.Serialize(new { type = "result", data = result });
+            }
+            catch (ScoringException ex)
+            {
+                answer = JsonSerializer.Serialize(new { type = "error", code = ex.Code, message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                app.Logger.LogError(ex, "Lỗi khi chấm điểm");
+                answer = "{\"type\":\"error\",\"code\":\"SCORING_FAILED\"}";
+            }
+            finally
+            {
+                File.Delete(wavPath);
+            }
+        }
 
         await socket.SendAsync(Encoding.UTF8.GetBytes(answer), WebSocketMessageType.Text, true, CancellationToken.None);
     }
@@ -83,5 +115,25 @@ app.Map("/ws", async (HttpContext context) =>
 });
 
 app.Run();
+
+// Ghi dữ liệu PCM 16-bit, 16 kHz, mono thành file WAV (44 byte header + dữ liệu)
+static void SaveWav(string path, byte[] pcm)
+{
+    using var writer = new BinaryWriter(File.Create(path));
+    writer.Write("RIFF"u8);
+    writer.Write(36 + pcm.Length);
+    writer.Write("WAVE"u8);
+    writer.Write("fmt "u8);
+    writer.Write(16);               // độ dài phần fmt
+    writer.Write((short)1);         // PCM
+    writer.Write((short)1);         // mono
+    writer.Write(16000);            // tần số lấy mẫu
+    writer.Write(16000 * 2);        // số byte mỗi giây
+    writer.Write((short)2);         // số byte mỗi mẫu
+    writer.Write((short)16);        // số bit mỗi mẫu
+    writer.Write("data"u8);
+    writer.Write(pcm.Length);
+    writer.Write(pcm);
+}
 
 public partial class Program { }
