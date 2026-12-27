@@ -1,0 +1,51 @@
+id,text,wav_path,teacher_score,system_score,focus_phonemes,notes
+1,"Hello, nice to meet you.",data/samples/01.wav,,,HH L OW N AY S T UW M IY T,Chào hỏi cơ bản
+2,"Thank you very much.",data/samples/02.wav,,,TH AE NG K V EH R IY,Âm TH và V
+3,"I think this is a good idea.",data/samples/03.wav,,,TH IH NG K DH IH S,Phân biệt TH và DH
+4,"Three thousand red roses.",data/samples/04.wav,,,TH R IY R Z,Âm TH đầu và R/Z
+5,"She sells seashells by the seashore.",data/samples/05.wav,,,SH S Z,Phân biệt SH và S
+6,"This is my brother and mother.",data/samples/06.wav,,,DH B R,Âm DH giữa từ
+7,"The weather is very nice today.",data/samples/07.wav,,,DH W EH DH ER V,Âm DH và V
+8,"Please read this book.",data/samples/08.wav,,,P L R IY D UH K,Âm cuối D/K và UH ngắn
+9,"The big ship arrived early.",data/samples/09.wav,,,IH SH V,Âm IH ngắn vs IY dài
+10,"Look at those white sheep.",data/samples/10.wav,,,UH DH OW Z SH IY P,Phân biệt ship/sheep
+11,"He works at a large school.",data/samples/11.wav,,,W ER K S L AA R JH S K UW L,Âm cuối và JH
+12,"My favorite color is orange.",data/samples/12.wav,,,F V R JH,Âm V/R/JH
+13,"Can you speak English clearly?",data/samples/13.wav,,,S P IY K IH NG G L IH SH,Âm cuối K/SH
+14,"Please turn on the light.",data/samples/14.wav,,,P L T ER N L AY T,Phân biệt L và R
+15,"Turn right at the next corner.",data/samples/15.wav,,,R AY T K AO R N ER,Âm R đầu từ
+16,"The cat sat on the black mat.",data/samples/16.wav,,,K AE T S B L,Nguyên âm AE
+17,"I have a cup of hot water.",data/samples/17.wav,,,HH AE V W AO T ER,Âm V và AO
+18,"We visited the zoo yesterday.",data/samples/18.wav,,,V Z,Âm V và Z
+19,"Zero errors were found today.",data/samples/19.wav,,,Z IH R OW ER,Âm Z đầu từ
+20,"Her voice is soft and clear.",data/samples/20.wav,,,V OY S F T,Âm V/OY/cuối FT
+21,"They played football after school.",data/samples/21.wav,,,DH P L F UH T,Âm DH và UH
+22,"My friend loves to write stories.",data/samples/22.wav,,,F R EH N D L AH V Z,Âm cuối ND/VZ
+23,"Please listen to the teacher.",data/samples/23.wav,,,L IH S T IY CH ER,Âm T/CH/ER
+24,"The student finished the test.",data/samples/24.wav,,,S T UW D F IH N SH,Cụm phụ âm đầu/cuối
+25,"It is time to start working.",data/samples/25.wav,,,T AY M S T AA R T NG,Âm NG cuối
+26,"Good morning, how are you?",data/samples/26.wav,,,G UH D M AO R N IH NG,Nguyên âm UH và NG
+27,"Good evening, welcome home.",data/samples/27.wav,,,IY V N IH NG HH OW M,Âm V và OW
+28,"What is your name?",data/samples/28.wav,,,W AA T N EY M,Nguyên âm đôi EY
+29,"Where do you live?",data/samples/29.wav,,,W EH R L IH V,Âm R và V cuối
+30,"When does the train leave?",data/samples/30.wav,,,DH T R EY N L IY V,Phân biệt live/leave
+31,"I love practicing pronunciation.",data/samples/31.wav,,,P R AH N S IY EY SH,Từ dài nhiều âm tiết
+32,"Take a deep breath and relax.",data/samples/32.wav,,,IY P B R EH TH,Âm TH cuối
+33,"Both of them are here.",data/samples/33.wav,,,B OW TH DH EH M,TH và DH cạnh nhau
+34,"She bought a pair of new shoes.",data/samples/34.wav,,,SH B AO T UW Z,Âm SH/UW/Z
+35,"Choose the right chair please.",data/samples/35.wav,,,CH UW Z R AY T,Âm CH và Z
+36,"His new job is very challenging.",data/samples/36.wav,,,JH AA B V CH,Âm JH và CH
+37,"The bird is singing in the tree.",data/samples/37.wav,,,B ER D S IH NG T R,Nguyên âm ER và NG
+38,"Do you like cold fish and chips?",data/samples/38.wav,,,F IH SH CH IH P S,Âm SH vs CH
+39,"That dog runs very fast.",data/samples/39.wav,,,DH AE T D AO G R V F,Âm DH/R/V/F
+40,"I need some fresh vegetables.",data/samples/40.wav,,,F R EH SH V EH JH,Âm SH/V/JH
+41,"Check your watch before leaving.",data/samples/41.wav,,,CH EH K W AA CH,Âm CH đầu và cuối
+42,"We usually measure the distance.",data/samples/42.wav,,,Y UW ZH AH L IY M EH ZH,Âm ZH
+43,"Her decision was very clear.",data/samples/43.wav,,,D IH S IH ZH AH N,Âm ZH giữa từ
+44,"Push the door to open it.",data/samples/44.wav,,,P UH SH D AO R OW P,Âm P/UH/SH
+45,"Please bring three green apples.",data/samples/45.wav,,,B R TH R G R AE P L,Cụm BR/THR/GR/PL
+46,"Tomorrow will be sunny and warm.",data/samples/46.wav,,,T AH M AA R OW W AO R M,Âm R/OW/W
+47,"I enjoy learning new languages.",data/samples/47.wav,,,JH OY L ER N NG G W,Âm OY/JH/ER
+48,"Always speak slowly and clearly.",data/samples/48.wav,,,AO L W EY Z S P IY K,Âm L/Z/SP
+49,"Don't forget to close the door.",data/samples/49.wav,,,F AO R G EH T K L OW Z,Âm Z cuối
+50,"Practice makes perfect every day.",data/samples/50.wav,,,P R AE K T IH S P ER F,Âm PR/K/S/ER
