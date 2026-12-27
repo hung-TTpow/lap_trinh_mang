@@ -48,8 +48,37 @@ app.Map("/ws", async (HttpContext context) =>
         // Tin sai định dạng: giữ nguyên câu trả lời lỗi
     }
 
-    // (D) Gửi trả lời rồi đóng kết nối
+       // (D) Gửi trả lời cho tin start
     await socket.SendAsync(Encoding.UTF8.GetBytes(reply), WebSocketMessageType.Text, true, CancellationToken.None);
+
+    // (E) Nhận âm thanh cho đến khi có tin stop
+    if (reply == "{\"type\":\"ready\"}")
+    {
+        const int minBytes = 6400;    // 0,2 giây (16000 mẫu/giây x 2 byte)
+        const int maxBytes = 480000;  // 15 giây
+        using var audio = new MemoryStream();
+        var stopped = false;
+
+        while (!stopped && audio.Length <= maxBytes)
+        {
+            var part = await socket.ReceiveAsync(new ArraySegment<byte>(buffer), CancellationToken.None);
+
+            if (part.MessageType == WebSocketMessageType.Close) return;
+
+            if (part.MessageType == WebSocketMessageType.Binary)
+                audio.Write(buffer, 0, part.Count);
+            else
+                stopped = Encoding.UTF8.GetString(buffer, 0, part.Count).Contains("\"stop\"");
+        }
+
+        // (F) Kiểm tra độ dài rồi trả lời (tạm thời chưa chấm điểm)
+        var answer = audio.Length < minBytes || audio.Length > maxBytes || audio.Length % 2 != 0
+            ? "{\"type\":\"error\",\"code\":\"BAD_AUDIO\"}"
+            : $"{{\"type\":\"result\",\"data\":{{\"bytes\":{audio.Length}}}}}";
+
+        await socket.SendAsync(Encoding.UTF8.GetBytes(answer), WebSocketMessageType.Text, true, CancellationToken.None);
+    }
+
     await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "xong", CancellationToken.None);
 });
 
