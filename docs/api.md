@@ -99,9 +99,9 @@ app.InitializeC09Database();
 app.MapC09ApiEndpoints();
 ```
 
-Trong `C09.Server/Program.cs` hiện đã đăng ký `AddC09Api`, `InitializeC09Database` và `MapC09ApiEndpoints` (giữ nguyên `/ws` khởi tạo ban đầu để tránh xung đột khi ghép nhánh với `feature/websocket-server`). Khi hoàn thiện phần `/ws` theo sơ đồ `docs/diagrams/so-do-hoat-dong-websocket-server.png`, inject `ApiService` từ DI và nối vào đúng 2 điểm trên luồng hoạt động:
+Trong `C09.Server/Program.cs` hiện đã đăng ký `AddC09Api`, `InitializeC09Database` và `MapC09ApiEndpoints` (phần `/ws` hiện tại trên `main` mới kiểm tra bản tin thử `token: "demo"`, `lesson_id: 1` và đọc luồng PCM đến `stop` để không xung đột khi ghép nhánh với `feature/websocket-server`). Khi hoàn thiện nối `/ws` thật với `Api` và `Scoring` theo sơ đồ `docs/diagrams/so-do-hoat-dong-websocket-server.png`, inject `ApiService` từ DI và nối vào đúng 2 điểm trên luồng hoạt động:
 - **Giai đoạn `1. Kết nối` (`Token và bài hợp lệ?`):**
   - `UserPublic? user = api.GetUser(token);` — trả `null` nếu token sai/hết hạn → `/ws` gửi `error` (`UNAUTHORIZED`) và kết thúc.
   - `LessonOut? lesson = api.GetLesson(lessonId);` — trả `null` nếu không có bài → `/ws` gửi `error` (`LESSON_NOT_FOUND`) và kết thúc.
 - **Giai đoạn `3. Chấm điểm` (`Lưu kết quả`):**
-  - `SavedAttemptResult saved = api.SaveAttempt(user.Id, lesson.Id, scoringResult);` — kiểm tra định dạng `overall` (`0..100`), `status` (`good|fair|bad`) và lưu nguyên tử vào SQLite trước khi gửi `result`. Ném `ArgumentException` nếu dữ liệu đầu vào hoặc tham chiếu không hợp lệ.
+  - `SavedAttemptResult saved = api.SaveAttempt(user.Id, lesson.Id, scoringResult);` — `ApiService` đã hỗ trợ truyền trực tiếp `C09.Server.Scoring.ScoringResult` trả về từ `PronunciationScorer.Score(...)` (không cần chuyển đổi thủ công), kiểm tra `overall` (`0..100`), `status` (`good|fair|bad`) và lưu nguyên tử vào SQLite trước khi gửi `result`. Ném `ArgumentException` nếu dữ liệu đầu vào hoặc tham chiếu không hợp lệ.

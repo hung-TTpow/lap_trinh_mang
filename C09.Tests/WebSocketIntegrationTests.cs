@@ -22,17 +22,61 @@ public sealed class WebSocketIntegrationTests
     private const int MaxPcmBytes = PcmSampleRate * PcmBytesPerSample * MaxSeconds;
 
     [Fact]
-    public async Task ExistingWsEndpoint_StillRespondsWithReady()
+    public async Task ExistingWsEndpoint_HandlesStartReadyAudioAndErrors()
     {
         using var factory = new TestServerFactory();
         using var _ = factory.CreateClient();
         var wsClient = factory.Server.CreateWebSocketClient();
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
-        using var socket = await wsClient.ConnectAsync(new Uri("ws://localhost/ws"), CancellationToken.None);
-        var buffer = new byte[256];
-        var result = await socket.ReceiveAsync(buffer, CancellationToken.None);
-        var payload = Encoding.UTF8.GetString(buffer, 0, result.Count);
-        Assert.Equal("""{"type":"ready"}""", payload);
+        // 1. Happy path matching Program.cs (PR #4): start(demo, lesson_id=1) -> ready -> audio -> stop -> result
+        using (var socket = await wsClient.ConnectAsync(new Uri("ws://localhost/ws"), cts.Token))
+        {
+            await SendJsonAsync(socket, new { type = "start", token = "demo", lesson_id = 1 });
+            var readyMsg = await ReceiveJsonAsync(socket, cts.Token);
+            Assert.Equal("ready", readyMsg.GetProperty("type").GetString());
+
+            var chunk = new byte[3200];
+            for (var i = 0; i < 5; i++)
+            {
+                await socket.SendAsync(chunk, WebSocketMessageType.Binary, true, cts.Token);
+            }
+            await SendJsonAsync(socket, new { type = "stop" });
+
+            var resultMsg = await ReceiveJsonAsync(socket, cts.Token);
+            Assert.Equal("result", resultMsg.GetProperty("type").GetString());
+            Assert.Equal(16_000, resultMsg.GetProperty("data").GetProperty("bytes").GetInt32());
+        }
+
+        // 2. UNAUTHORIZED when token != "demo"
+        using (var socket = await wsClient.ConnectAsync(new Uri("ws://localhost/ws"), cts.Token))
+        {
+            await SendJsonAsync(socket, new { type = "start", token = "wrong", lesson_id = 1 });
+            var err = await ReceiveJsonAsync(socket, cts.Token);
+            Assert.Equal("error", err.GetProperty("type").GetString());
+            Assert.Equal("UNAUTHORIZED", err.GetProperty("code").GetString());
+        }
+
+        // 3. LESSON_NOT_FOUND when lesson_id != 1
+        using (var socket = await wsClient.ConnectAsync(new Uri("ws://localhost/ws"), cts.Token))
+        {
+            await SendJsonAsync(socket, new { type = "start", token = "demo", lesson_id = 99 });
+            var err = await ReceiveJsonAsync(socket, cts.Token);
+            Assert.Equal("error", err.GetProperty("type").GetString());
+            Assert.Equal("LESSON_NOT_FOUND", err.GetProperty("code").GetString());
+        }
+
+        // 4. BAD_AUDIO when audio < minBytes (6400 bytes)
+        using (var socket = await wsClient.ConnectAsync(new Uri("ws://localhost/ws"), cts.Token))
+        {
+            await SendJsonAsync(socket, new { type = "start", token = "demo", lesson_id = 1 });
+            Assert.Equal("ready", (await ReceiveJsonAsync(socket, cts.Token)).GetProperty("type").GetString());
+            await socket.SendAsync(new byte[100], WebSocketMessageType.Binary, true, cts.Token);
+            await SendJsonAsync(socket, new { type = "stop" });
+            var err = await ReceiveJsonAsync(socket, cts.Token);
+            Assert.Equal("error", err.GetProperty("type").GetString());
+            Assert.Equal("BAD_AUDIO", err.GetProperty("code").GetString());
+        }
     }
 
     [Fact]
@@ -150,13 +194,16 @@ public sealed class WebSocketIntegrationTests
         return ws.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None);
     }
 
-    private static async Task<JsonElement> ReceiveJsonAsync(WebSocket ws)
+    private static async Task<JsonElement> ReceiveJsonAsync(WebSocket ws, CancellationToken ct = default)
     {
+        using var timeoutCts = ct == default
+            ? new CancellationTokenSource(TimeSpan.FromSeconds(10))
+            : CancellationTokenSource.CreateLinkedTokenSource(ct);
         var buffer = new byte[4096];
         using var ms = new MemoryStream();
         while (true)
         {
-            var res = await ws.ReceiveAsync(buffer, CancellationToken.None);
+            var res = await ws.ReceiveAsync(buffer, timeoutCts.Token);
             ms.Write(buffer, 0, res.Count);
             if (res.EndOfMessage)
             {
