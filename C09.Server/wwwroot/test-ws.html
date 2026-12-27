@@ -1,12 +1,15 @@
 <meta charset="utf-8">
-<pre id="log"></pre>
+<pre id="log" style="white-space: pre-wrap"></pre>
 <script>
 const ws = new WebSocket(`ws://${location.host}/ws`);
 ws.onopen = () => ws.send(JSON.stringify({type: "start", token: "demo", lesson_id: 1}));
 ws.onmessage = e => {
   document.getElementById("log").textContent += e.data + "\n";
   if (e.data.includes("ready")) {
-    for (let i = 0; i < 10; i++) ws.send(new Uint8Array(3200)); // 1 giây im lặng
+    const pcm = new Int16Array(16000); // 1 giây tiếng bíp
+    for (let i = 0; i < pcm.length; i++) pcm[i] = 8000 * Math.sin(2 * Math.PI * 440 * i / 16000);
+    const bytes = new Uint8Array(pcm.buffer);
+    for (let i = 0; i < bytes.length; i += 3200) ws.send(bytes.subarray(i, i + 3200));
     ws.send(JSON.stringify({type: "stop"}));
   }
 };
