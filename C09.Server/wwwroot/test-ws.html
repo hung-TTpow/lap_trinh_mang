@@ -1,0 +1,7 @@
+<meta charset="utf-8">
+<pre id="log"></pre>
+<script>
+const ws = new WebSocket(`ws://${location.host}/ws`);
+ws.onopen = () => ws.send(JSON.stringify({type: "start", token: "demo", lesson_id: 1}));
+ws.onmessage = e => document.getElementById("log").textContent = e.data;
+</script>
