@@ -1,16 +1,68 @@
 <meta charset="utf-8">
 <pre id="log" style="white-space: pre-wrap"></pre>
 <script>
-const ws = new WebSocket(`ws://${location.host}/ws`);
-ws.onopen = () => ws.send(JSON.stringify({type: "start", token: "demo", lesson_id: 1}));
-ws.onmessage = e => {
-  document.getElementById("log").textContent += e.data + "\n";
-  if (e.data.includes("ready")) {
-    const pcm = new Int16Array(16000); // 1 giây tiếng bíp
-    for (let i = 0; i < pcm.length; i++) pcm[i] = 8000 * Math.sin(2 * Math.PI * 440 * i / 16000);
-    const bytes = new Uint8Array(pcm.buffer);
-    for (let i = 0; i < bytes.length; i += 3200) ws.send(bytes.subarray(i, i + 3200));
-    ws.send(JSON.stringify({type: "stop"}));
+const log = msg => document.getElementById("log").textContent += msg + "\n";
+
+async function runDemo() {
+  // 1. Tạo tài khoản thử ngẫu nhiên và đăng nhập lấy JWT token
+  const randomSuffix = Math.random().toString(36).slice(2, 10);
+  const username = `demo_${randomSuffix}`;
+  const password = `Pwd_${randomSuffix}_${Date.now()}`;
+
+  const regRes = await fetch("/api/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password })
+  });
+  if (!regRes.ok) {
+    throw new Error(`Register failed (${regRes.status})`);
   }
-};
+
+  const loginRes = await fetch("/api/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password })
+  });
+  if (!loginRes.ok) {
+    throw new Error(`Login failed (${loginRes.status})`);
+  }
+  const { access_token: token } = await loginRes.json();
+
+  // 2. Lấy bài luyện đầu tiên từ REST API
+  const lessonsRes = await fetch("/api/lessons");
+  if (!lessonsRes.ok) {
+    throw new Error(`Lessons fetch failed (${lessonsRes.status})`);
+  }
+  const lessons = await lessonsRes.json();
+  const lesson = lessons[0];
+  log(`Lesson #${lesson.id}: ${lesson.text}`);
+
+  // 3. Kết nối /ws với token & lesson_id thật, gửi PCM 16-bit 16kHz mono rồi stop
+  const wsScheme = location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${wsScheme}://${location.host}/ws`);
+  ws.onerror = () => log("WebSocket connection error");
+  ws.onopen = () => ws.send(JSON.stringify({ type: "start", token, lesson_id: lesson.id }));
+  ws.onmessage = async e => {
+    log(e.data);
+    const msg = JSON.parse(e.data);
+    if (msg.type === "ready") {
+      const pcm = new Int16Array(16000); // 1 giây tiếng bíp 440Hz
+      for (let i = 0; i < pcm.length; i++) pcm[i] = 8000 * Math.sin(2 * Math.PI * 440 * i / 16000);
+      const bytes = new Uint8Array(pcm.buffer);
+      for (let i = 0; i < bytes.length; i += 3200) ws.send(bytes.subarray(i, i + 3200));
+      ws.send(JSON.stringify({ type: "stop" }));
+    } else if (msg.type === "result") {
+      // 4. Kiểm tra lịch sử đã được lưu vào SQLite
+      const attemptsRes = await fetch("/api/attempts?limit=1", {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (attemptsRes.ok) {
+        const attempts = await attemptsRes.json();
+        log("Saved attempt in DB: " + JSON.stringify(attempts[0]));
+      }
+    }
+  };
+}
+
+runDemo().catch(err => log("Error: " + err));
 </script>

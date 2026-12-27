@@ -1,5 +1,4 @@
 using C09.Server.Api;
-using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -11,11 +10,13 @@ namespace C09.Tests;
 public sealed class TestServerFactory : WebApplicationFactory<Program>
 {
     private readonly string _tempDir;
+    private readonly Action<IServiceCollection>? _configureExtraServices;
     public string DbPath { get; }
     public string JwtSecret { get; } = "test-secret-key-for-c09-integration-tests-32bytes";
 
-    public TestServerFactory()
+    public TestServerFactory(Action<IServiceCollection>? configureExtraServices = null)
     {
+        _configureExtraServices = configureExtraServices;
         _tempDir = Path.Combine(Path.GetTempPath(), $"c09_api_test_{Guid.NewGuid():N}");
         Directory.CreateDirectory(_tempDir);
         DbPath = Path.Combine(_tempDir, "test_pronunciation.db");
@@ -23,6 +24,7 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseEnvironment("Development");
         builder.UseSetting("DatabasePath", DbPath);
         builder.UseSetting("JwtSecret", JwtSecret);
         builder.UseSetting("AdminUsername", "admin");
@@ -51,6 +53,8 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
                 AdminPassword = "AdminPass123!",
                 AdminFullName = "System Administrator"
             });
+
+            _configureExtraServices?.Invoke(services);
         });
     }
 
