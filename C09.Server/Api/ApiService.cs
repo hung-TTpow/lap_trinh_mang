@@ -310,6 +310,39 @@ public sealed class ApiService
     }
 
     /// <summary>
+    /// Server bridge helper: validate and persist a pronunciation scoring attempt directly from C09.Server.Scoring.
+    /// </summary>
+    public SavedAttemptResult SaveAttempt(
+        int userId,
+        int lessonId,
+        C09.Server.Scoring.ScoringResult scoringResult)
+    {
+        if (scoringResult is null)
+        {
+            throw new ArgumentException("Scoring result must not be null.", nameof(scoringResult));
+        }
+
+        var mapped = new ScoringResult
+        {
+            Overall = scoringResult.Overall,
+            Words = scoringResult.Words.Select(w => new WordResult
+            {
+                Word = w.Word,
+                Score = w.Score,
+                Phonemes = w.Phonemes.Select(p => new PhonemeResult
+                {
+                    Ph = p.Ph,
+                    Score = p.Score,
+                    Status = p.Status,
+                    Tip = p.Tip
+                }).ToList()
+            }).ToList()
+        };
+
+        return SaveAttempt(userId, lessonId, mapped);
+    }
+
+    /// <summary>
     /// Server bridge helper: validate and persist a pronunciation scoring attempt and phoneme rows.
     /// </summary>
     public SavedAttemptResult SaveAttempt(int userId, int lessonId, ScoringResult result)

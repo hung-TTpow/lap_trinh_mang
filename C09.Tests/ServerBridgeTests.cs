@@ -145,4 +145,72 @@ public sealed class ServerBridgeTests
         Assert.Throws<ArgumentException>(() => api.SaveAttempt(user.Id, 999_999, valid));
         Assert.Throws<ArgumentException>(() => api.SaveAttempt(999_999, 1, valid));
     }
+
+    [Fact]
+    public void SaveAttempt_AcceptsScoringModuleOutput_AndFeedsStats()
+    {
+        using var factory = new TestServerFactory();
+        using var _ = factory.CreateClient();
+        var api = factory.Services.GetRequiredService<ApiService>();
+
+        var user = api.RegisterUser(new RegisterRequest
+        {
+            Username = "scorer_integration",
+            Password = "Password123"
+        });
+        var lesson = api.GetLesson(1)!;
+
+        var tempWav = Path.Combine(Path.GetTempPath(), $"c09_bridge_{Guid.NewGuid():N}.wav");
+        try
+        {
+            WriteSineWav(tempWav, 16_000, 1.0);
+            using var scorer = new C09.Server.Scoring.PronunciationScorer(
+                new C09.Server.Scoring.ScoringOptions { AllowFallbackWithoutModel = true });
+            var scoringResult = scorer.Score(tempWav, lesson.Text);
+
+            var saved = api.SaveAttempt(user.Id, lesson.Id, scoringResult);
+            Assert.Equal(scoringResult.Overall, saved.Overall);
+            Assert.Equal(scoringResult.Words.Count, saved.Words.Count);
+
+            var attempts = api.ListUserAttempts(user.Id);
+            Assert.Single(attempts);
+            Assert.Equal(lesson.Text, attempts[0].LessonText);
+
+            var stats = api.GetUserStats(user.Id);
+            Assert.Equal(1, stats.TotalAttempts);
+        }
+        finally
+        {
+            if (File.Exists(tempWav))
+            {
+                File.Delete(tempWav);
+            }
+        }
+    }
+
+    private static void WriteSineWav(string path, int sampleRate, double durationSec)
+    {
+        var sampleCount = (int)(sampleRate * durationSec);
+        var dataSize = sampleCount * 2;
+        using var fs = File.Create(path);
+        using var bw = new BinaryWriter(fs);
+        bw.Write("RIFF"u8.ToArray());
+        bw.Write(36 + dataSize);
+        bw.Write("WAVE"u8.ToArray());
+        bw.Write("fmt "u8.ToArray());
+        bw.Write(16);
+        bw.Write((short)1);
+        bw.Write((short)1);
+        bw.Write(sampleRate);
+        bw.Write(sampleRate * 2);
+        bw.Write((short)2);
+        bw.Write((short)16);
+        bw.Write("data"u8.ToArray());
+        bw.Write(dataSize);
+        for (var i = 0; i < sampleCount; i++)
+        {
+            var sample = (short)(0.35 * short.MaxValue * Math.Sin(2 * Math.PI * 300.0 * i / sampleRate));
+            bw.Write(sample);
+        }
+    }
 }
