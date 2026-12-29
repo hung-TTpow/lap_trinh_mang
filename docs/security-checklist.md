@@ -18,7 +18,7 @@
 - [x] **Giao dịch nguyên tử:** `SaveAttempt` ghi `attempts` và `phoneme_scores` trong cùng một `SqliteTransaction`.
 
 ## 4. Tích hợp WebSocket & Quyền riêng tư âm thanh
-- [ ] **Xác thực trước khi nhận audio (kiểm chứng khi ghép phần `/ws` hoàn chỉnh của Hữu Hùng):** `/ws` cần gọi `api.GetUser(token)` và `api.GetLesson(lessonId)` ở bước `start` trước khi trả `ready` (đã kiểm thử end-to-end với harness trong `C09.Tests`).
-- [ ] **Giới hạn âm thanh & xóa file tạm (kiểm chứng khi ghép phần `/ws` + `Scoring`):** Giới hạn PCM 16-bit 16 kHz mono tối đa 15 giây (`<= 480,000` bytes), trả `BAD_AUDIO` khi sai định dạng và xóa WAV tạm ngay sau khi chấm.
+- [x] **Xác thực trước khi nhận audio:** `/ws` trong `C09.Server/Program.cs` gọi `api.GetUser(token)` và `api.GetLesson(lessonId)` ở bước `start` trước khi trả `ready`, và đóng kết nối khi sai.
+- [x] **Giới hạn âm thanh & xóa file tạm:** Giới hạn PCM 16-bit 16 kHz mono từ `0.25s` (`8,000` bytes) đến `15s` (`480,000` bytes), trả `BAD_AUDIO` khi sai định dạng/độ dài và xóa WAV tạm trong khối `finally`.
 - [x] **Không lưu tệp giọng nói trong DB `Api` & không nhận diện danh tính người nói.**
 - [ ] **HTTPS / WSS khi triển khai công khai:** Bọc sau reverse proxy TLS để bảo vệ bearer token và luồng âm thanh.
